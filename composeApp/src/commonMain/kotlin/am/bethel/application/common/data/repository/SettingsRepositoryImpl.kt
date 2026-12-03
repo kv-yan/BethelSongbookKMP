@@ -27,6 +27,9 @@ class SettingsRepositoryImpl(
         prefs[PreferencesKeys.SCREEN_KEEP_AWAKE] ?: false
     }
 
+    override val selectedTabIndexFlow: Flow<Int> = dataStore.data.map { prefs ->
+        prefs[PreferencesKeys.SELECTED_TAB_INDEX] ?: 0
+    }
 
     override suspend fun setThemeIndex(value: Int) {
         dataStore.edit { it[PreferencesKeys.THEME_INDEX] = value }
@@ -42,5 +45,9 @@ class SettingsRepositoryImpl(
 
     override suspend fun setScreenKeepAwake(value: Boolean) {
         dataStore.edit { it[PreferencesKeys.SCREEN_KEEP_AWAKE] = value }
+    }
+
+    override suspend fun setSelectedTabIndex(value: Int) {
+        dataStore.edit { it[PreferencesKeys.SELECTED_TAB_INDEX] = value }
     }
 }

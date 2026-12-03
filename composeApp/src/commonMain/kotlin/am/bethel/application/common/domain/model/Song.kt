@@ -29,3 +29,19 @@ fun Song.getTitle(): String {
     }
     return result.toString()
 }
+
+fun Song.getDisplayTitle(): String {
+    // Try first line containing the verse marker "1."
+    val fromMarker = songWords.lines()
+        .firstOrNull { it.contains("1.") }
+        ?.trim()
+        ?.removePrefix("1.")
+        ?.trim()
+        ?: ""
+    if (fromMarker.isNotEmpty()) return fromMarker
+    // Fallback for songs without verse numbers
+    return songWords.lines().firstOrNull { it.isNotBlank() }?.trim() ?: songNumber
+}
+
+fun Song.getTitleFirstLetter(): Char =
+    getDisplayTitle().firstOrNull { it.isLetter() } ?: '#'

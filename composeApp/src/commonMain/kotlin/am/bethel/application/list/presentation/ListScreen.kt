@@ -1,18 +1,14 @@
 package am.bethel.application.list.presentation
 
 import am.bethel.application.common.presentation.components.inputFeald.AppInputField
-import am.bethel.application.list.presentation.components.ListRageItem
+import am.bethel.application.list.presentation.components.AlphabeticalTabContent
+import am.bethel.application.list.presentation.components.ByNumberTabContent
+import am.bethel.application.list.presentation.components.ListTabSelector
 import am.bethel.application.settings.domain.model.AppTheme
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
@@ -27,7 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import bethelsongbookkmp.composeapp.generated.resources.Res
-import bethelsongbookkmp.composeapp.generated.resources.enter_number
+import bethelsongbookkmp.composeapp.generated.resources.enter_number_or_name
 import bethelsongbookkmp.composeapp.generated.resources.search
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -37,77 +33,77 @@ fun ListScreen(
     modifier: Modifier = Modifier,
     appTheme: AppTheme,
     viewModel: ListViewModel = koinInject(),
-    navigateToDetails: (Int) -> Unit
+    navigateToDetails: (Int) -> Unit,
 ) {
-    val songsIntRange by viewModel.songsCount.collectAsState()
+    val selectedTab by viewModel.selectedTab.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
+    val alphabeticalGroups by viewModel.alphabeticalGroups.collectAsState()
+    val songsByNumber by viewModel.songsByNumber.collectAsState()
+    val availableLetters by viewModel.availableLetters.collectAsState()
+    val isSearchActive = searchQuery.isNotEmpty()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = appTheme.backgroundColor,
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(it)
-                .padding(top = 8.dp)
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(top = 8.dp),
         ) {
             AppInputField(
                 modifier = Modifier.fillMaxWidth(),
-                label = stringResource(Res.string.enter_number),
+                label = stringResource(Res.string.enter_number_or_name),
                 searchQuery = searchQuery,
                 appTheme = appTheme,
                 onValueChange = viewModel::setSearchQuery,
                 trailingIcon = {
+                    val validNumber = searchQuery.toIntOrNull()?.takeIf { it in 1..1000 }
                     TextButton(
-                        enabled = searchQuery.isNotEmpty(),
+                        enabled = validNumber != null,
                         colors = ButtonDefaults.textButtonColors(
-                            contentColor = if (searchQuery.isNotEmpty()) appTheme.primaryColor else appTheme.unfocusedColor,
-                            disabledContentColor = appTheme.unfocusedColor
+                            contentColor = if (validNumber != null) appTheme.primaryColor else appTheme.unfocusedColor,
+                            disabledContentColor = appTheme.unfocusedColor,
                         ),
-                        onClick = {
-                            navigateToDetails(searchQuery.toInt())
-                        }
+                        onClick = { validNumber?.let { navigateToDetails(it) } },
                     ) {
                         Text(stringResource(Res.string.search))
                     }
                 },
                 keyboardOptions = KeyboardOptions.Default.copy(
                     imeAction = ImeAction.Search,
-                    keyboardType = KeyboardType.Number,
+                    keyboardType = KeyboardType.Text,
                 ),
                 keyboardActions = KeyboardActions(
                     onSearch = {
-                        searchQuery.toIntOrNull()?.let { navigateToDetails(it) }
-                    }
-                )
+                        searchQuery.toIntOrNull()
+                            ?.takeIf { it in 1..1000 }
+                            ?.let { navigateToDetails(it) }
+                    },
+                ),
             )
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .background(
-                        color = appTheme.backgroundColor,
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .border(
-                        width = 0.5.dp,
-                        color = appTheme.unfocusedColor,
-                        shape = RoundedCornerShape(16.dp)
-                    ),
-                contentPadding = PaddingValues(16.dp)
-            ) {
-                itemsIndexed(
-                    items = songsIntRange, key = { index, _ -> index }) { _, range ->
-                    ListRageItem(
-                        modifier = Modifier.fillMaxWidth(),
-                        intRange = range,
-                        appTheme = appTheme,
-                        initialExpanded = false,
-                        navigateToDetails = navigateToDetails
-                    )
-                }
+            ListTabSelector(
+                selectedTab = selectedTab,
+                onTabSelected = viewModel::selectTab,
+                appTheme = appTheme,
+            )
+
+            when (selectedTab) {
+                0 -> AlphabeticalTabContent(
+                    groups = alphabeticalGroups,
+                    availableLetters = availableLetters,
+                    isSearchActive = isSearchActive,
+                    appTheme = appTheme,
+                    onSongClick = { song -> navigateToDetails(song.songNumber.toInt()) },
+                )
+                else -> ByNumberTabContent(
+                    songs = songsByNumber,
+                    isSearchActive = isSearchActive,
+                    appTheme = appTheme,
+                    onSongClick = { song -> navigateToDetails(song.songNumber.toInt()) },
+                )
             }
         }
     }

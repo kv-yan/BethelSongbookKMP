@@ -1,10 +1,8 @@
 package am.bethel.application.list.presentation.di
 
-import org.koin.core.module.dsl.singleOf
-import org.koin.dsl.module
 import am.bethel.application.list.presentation.ListViewModel
-
+import org.koin.dsl.module
 
 val listPresentationModule = module {
-    singleOf(::ListViewModel)
+    single { ListViewModel(get(), get()) }
 }
