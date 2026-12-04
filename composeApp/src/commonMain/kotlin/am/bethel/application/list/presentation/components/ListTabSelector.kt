@@ -2,7 +2,7 @@ package am.bethel.application.list.presentation.components
 
 import am.bethel.application.common.presentation.components.ui.FontBold
 import am.bethel.application.settings.domain.model.AppTheme
-import am.betel.songbook.common.presentation.ui.theme.Shape16
+import am.bethel.application.common.presentation.components.ui.Shape16
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable

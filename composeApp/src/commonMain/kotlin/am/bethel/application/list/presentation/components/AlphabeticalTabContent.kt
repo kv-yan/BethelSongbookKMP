@@ -5,7 +5,7 @@ import am.bethel.application.common.domain.model.getDisplayTitle
 import am.bethel.application.common.presentation.components.ui.FontBold
 import am.bethel.application.common.presentation.components.ui.FontRegular
 import am.bethel.application.settings.domain.model.AppTheme
-import am.betel.songbook.common.presentation.ui.theme.Shape16
+import am.bethel.application.common.presentation.components.ui.Shape16
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -150,6 +151,7 @@ private fun AlphabeticalSongRow(
             .padding(horizontal = 12.dp, vertical = 3.dp)
             .background(appTheme.backgroundColor, Shape16)
             .border(0.5.dp, appTheme.unfocusedColor, Shape16)
+            .clip(Shape16)
             .clickable { onClick(song) }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -162,10 +164,10 @@ private fun AlphabeticalSongRow(
             text = song.getDisplayTitle(),
             style = TextStyle(
                 fontFamily = FontRegular(),
-                fontSize = 15.sp,
+                fontSize = 17.sp,
                 color = appTheme.primaryTextColor,
             ),
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
 
@@ -216,7 +218,7 @@ private fun AlphabetRail(
                 text = letter.toString(),
                 style = TextStyle(
                     fontFamily = FontBold(),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = if (hasData) appTheme.primaryColor else appTheme.unfocusedColor.copy(alpha = 0.4f),
                     textAlign = TextAlign.Center,
                 ),
