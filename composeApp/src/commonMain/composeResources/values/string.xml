@@ -23,4 +23,10 @@
     <string name="setting_title_design_settings">Դիզայնի կարգավորումներ</string>
     <string name="setting_title_screen_settings">Էկրանի կարգավորումներ</string>
 
+    <string name="tab_alphabetical">Ըստ այբուբենի</string>
+    <string name="tab_by_number">Ըստ համարի</string>
+    <string name="enter_number_or_name">Գրեք համարը կամ անունը</string>
+    <string name="no_song_found">Երգ չի գտնվել</string>
+    <string name="scroll_to_top">Վերև</string>
+
 </resources>

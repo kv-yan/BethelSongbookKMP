@@ -1,6 +1,6 @@
 package am.bethel.application.details.presentation.popap
 
-import am.betel.songbook.common.presentation.ui.theme.Shape10
+import am.bethel.application.common.presentation.components.ui.Shape10
 import am.bethel.application.common.presentation.components.inputFeald.AppInputField
 import am.bethel.application.common.presentation.components.ui.FontRegular
 import am.bethel.application.settings.domain.model.AppTheme

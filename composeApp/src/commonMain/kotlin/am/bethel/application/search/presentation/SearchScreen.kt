@@ -1,6 +1,6 @@
 package am.bethel.application.search.presentation
 
-import am.betel.songbook.common.presentation.ui.theme.Shape16
+import am.bethel.application.common.presentation.components.ui.Shape16
 import am.bethel.application.common.presentation.components.inputFeald.AppInputField
 import am.bethel.application.common.presentation.components.ui.FontRegular
 import am.bethel.application.settings.domain.model.AppTheme
@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,6 +70,7 @@ fun SearchScreen(
         Scaffold(
             modifier = modifier.fillMaxSize(),
             containerColor = appTheme.backgroundColor,
+            contentWindowInsets = WindowInsets(0),
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(

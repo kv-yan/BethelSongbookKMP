@@ -1,7 +1,7 @@
 package am.bethel.application.common.presentation.components.snackbar
 
 
-import am.betel.songbook.common.presentation.ui.theme.Shape16
+import am.bethel.application.common.presentation.components.ui.Shape16
 import am.bethel.application.common.presentation.components.ui.FontRegular
 import am.bethel.application.common.presentation.components.ui.RoseRed
 import am.bethel.application.settings.domain.model.AppTheme

@@ -1,6 +1,6 @@
 package am.bethel.application.settings.presentation
 
-import am.betel.songbook.common.presentation.ui.theme.Shape10
+import am.bethel.application.common.presentation.components.ui.Shape10
 import am.bethel.application.settings.domain.model.AppTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
