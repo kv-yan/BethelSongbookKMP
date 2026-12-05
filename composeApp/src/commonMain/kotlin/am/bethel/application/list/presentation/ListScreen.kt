@@ -91,15 +91,15 @@ fun ListScreen(
             )
 
             when (selectedTab) {
-                0 -> AlphabeticalTabContent(
-                    groups = alphabeticalGroups,
-                    availableLetters = availableLetters,
+                0 -> ByNumberTabContent(
+                    songs = songsByNumber,
                     isSearchActive = isSearchActive,
                     appTheme = appTheme,
                     onSongClick = { song -> navigateToDetails(song.songNumber.toInt()) },
                 )
-                else -> ByNumberTabContent(
-                    songs = songsByNumber,
+                else -> AlphabeticalTabContent(
+                    groups = alphabeticalGroups,
+                    availableLetters = availableLetters,
                     isSearchActive = isSearchActive,
                     appTheme = appTheme,
                     onSongClick = { song -> navigateToDetails(song.songNumber.toInt()) },

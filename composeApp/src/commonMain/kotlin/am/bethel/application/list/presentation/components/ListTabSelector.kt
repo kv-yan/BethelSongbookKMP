@@ -33,8 +33,8 @@ fun ListTabSelector(
     modifier: Modifier = Modifier,
 ) {
     val labels = listOf(
-        stringResource(Res.string.tab_alphabetical),
         stringResource(Res.string.tab_by_number),
+        stringResource(Res.string.tab_alphabetical),
     )
 
     Row(
