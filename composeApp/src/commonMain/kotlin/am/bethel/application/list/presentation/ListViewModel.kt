@@ -5,23 +5,31 @@ import am.bethel.application.common.domain.model.getDisplayTitle
 import am.bethel.application.common.domain.model.getTitleFirstLetter
 import am.bethel.application.common.domain.repository.SettingsRepository
 import am.bethel.application.common.domain.repository.SongRepository
+import am.bethel.application.search.domain.usecase.SearchSongByTextUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class ListViewModel(
     private val songRepository: SongRepository,
     private val settingsRepository: SettingsRepository,
+    private val searchSongByTextUseCase: SearchSongByTextUseCase
 ) : KoinComponent {
 
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _selectedTab = MutableStateFlow(0)
     val selectedTab = _selectedTab.asStateFlow()
@@ -43,27 +51,24 @@ class ListViewModel(
             .onEach { _selectedTab.value = it }
             .launchIn(scope)
 
-        combine(songRepository.getAll(), _searchQuery) { songs, query ->
-            Pair(songs, query)
-        }
-            .onEach { (songs, query) -> updateLists(songs, query) }
+        _searchQuery
+            .map { it.trim() }
+            .distinctUntilChanged()
+            .flatMapLatest { query ->
+                if (query.isEmpty()) {
+                    songRepository.getAll()
+                } else {
+                    searchSongByTextUseCase(query)
+                }
+            }
+            .onEach { songs -> updateLists(songs) }
             .launchIn(scope)
     }
 
-    private fun updateLists(songs: List<Song>, query: String) {
-        val filtered = if (query.isBlank()) {
-            songs
-        } else {
-            val q = query.trim()
-            songs.filter { song ->
-                song.songNumber.startsWith(q) ||
-                        song.getDisplayTitle().contains(q, ignoreCase = true)
-            }
-        }
+    private fun updateLists(songs: List<Song>) {
+        _songsByNumber.value = songs.sortedBy { it.songNumber.toIntOrNull() ?: Int.MAX_VALUE }
 
-        _songsByNumber.value = filtered.sortedBy { it.songNumber.toIntOrNull() ?: Int.MAX_VALUE }
-
-        val grouped = filtered
+        val grouped = songs
             .sortedBy { it.getDisplayTitle() }
             .groupBy { it.getTitleFirstLetter() }
 

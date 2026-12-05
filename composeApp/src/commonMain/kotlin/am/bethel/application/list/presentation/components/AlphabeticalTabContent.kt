@@ -9,6 +9,7 @@ import am.bethel.application.settings.domain.model.AppTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,11 +50,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -264,19 +267,27 @@ private fun AlphabetRail(
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val circleSize = minOf(slotHeight, RailWidth) - 0.dp
+            val baseFontSize = (circleSize.value * 0.62f).coerceIn(8f, 11f).sp
+
             ARMENIAN_ALPHABET.forEach { letter ->
                 val hasData = letter in availableLetters
-                val isActive = letter == activeLetter                       // finger is on it
-                val isCurrent = !isActive && letter == currentLetter        // list is showing it
+                val isActive = letter == activeLetter
+                val isCurrent = !isActive && letter == currentLetter
 
-                val bgColor by  animateColorAsState(
+                val bgColor by animateColorAsState(
                     targetValue = when {
                         isActive -> appTheme.primaryColor
                         isCurrent -> appTheme.primaryColor.copy(alpha = 0.22f)
                         else -> Color.Transparent
                     },
-                    animationSpec = tween(150),
+                    animationSpec = tween(100),
                     label = "letterBg",
+                )
+                val scale by animateFloatAsState(
+                    targetValue = if (isCurrent) 1.15f else 1f,
+                    animationSpec = tween(100),
+                    label = "letterScale",
                 )
 
                 Box(
@@ -286,22 +297,34 @@ private fun AlphabetRail(
                         .semantics { contentDescription = letter.toString() },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
+                    Box(
                         modifier = Modifier
-                            .background(bgColor, CircleShape)
-                            .padding(horizontal = 3.dp),
-                        text = letter.toString(),
-                        style = TextStyle(
-                            fontFamily = FontBold(),
-                            fontSize = if (isCurrent) 13.sp else 12.sp,
-                            color = when {
-                                isActive -> Color.White
-                                hasData -> appTheme.primaryColor
-                                else -> appTheme.unfocusedColor.copy(alpha = 0.4f)
-                            },
-                            textAlign = TextAlign.Center,
-                        ),
-                    )
+                            .size(circleSize)                      // square, so CircleShape is a real circle
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .background(bgColor, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = letter.toString(),
+                            style = TextStyle(
+                                fontFamily = FontBold(),
+                                fontSize = baseFontSize,
+                                lineHeight = baseFontSize,         // stops tall Armenian glyph metrics from pushing the text off-center
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both,
+                                ),
+                                color = when {
+                                    isActive -> Color.White
+                                    hasData -> appTheme.primaryColor
+                                    else -> appTheme.unfocusedColor.copy(alpha = 0.4f)
+                                },
+                                textAlign = TextAlign.Center,
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }
