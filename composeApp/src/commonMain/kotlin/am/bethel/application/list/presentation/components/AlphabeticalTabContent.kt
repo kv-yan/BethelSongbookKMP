@@ -4,34 +4,53 @@ import am.bethel.application.common.domain.model.Song
 import am.bethel.application.common.domain.model.getDisplayTitle
 import am.bethel.application.common.presentation.components.ui.FontBold
 import am.bethel.application.common.presentation.components.ui.FontRegular
-import am.bethel.application.settings.domain.model.AppTheme
 import am.bethel.application.common.presentation.components.ui.Shape16
+import am.bethel.application.settings.domain.model.AppTheme
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -69,6 +88,12 @@ fun AlphabeticalTabContent(
                 put(letter, idx)
                 idx += 1 + songs.size
             }
+        }
+    }
+    val currentLetter by remember(letterIndices) {
+        derivedStateOf {
+            val first = listState.firstVisibleItemIndex
+            letterIndices.entries.lastOrNull { it.value <= first }?.key
         }
     }
 
@@ -124,13 +149,13 @@ fun AlphabeticalTabContent(
             AlphabetRail(
                 availableLetters = availableLetters,
                 appTheme = appTheme,
+                currentLetter = currentLetter,
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .padding(end = 2.dp),
-                onLetterClick = { letter ->
+                    .fillMaxHeight(),
+                onLetterSelected = { letter ->
                     letterIndices[letter]?.let { idx ->
-                        scope.launch { listState.animateScrollToItem(idx) }
+                        scope.launch { listState.scrollToItem(idx) }
                     }
                 },
             )
@@ -193,36 +218,120 @@ private fun AlphabeticalSongRow(
 private fun AlphabetRail(
     availableLetters: Set<Char>,
     appTheme: AppTheme,
-    onLetterClick: (Char) -> Unit,
+    currentLetter: Char?,
+    onLetterSelected: (Char) -> Unit,
     modifier: Modifier = Modifier,
+    onScrubbingChange: (Boolean) -> Unit = {},
 ) {
-    val scrollState = rememberScrollState()
-    Column(
+    val haptics = LocalHapticFeedback.current
+    var activeLetter by remember { mutableStateOf<Char?>(null) }
+    var shownLetter by remember { mutableStateOf(ARMENIAN_ALPHABET.first()) }
+
+    val currentAvailable by rememberUpdatedState(availableLetters)
+    val currentOnSelected by rememberUpdatedState(onLetterSelected)
+    val currentOnScrubbing by rememberUpdatedState(onScrubbingChange)
+
+    BoxWithConstraints(
         modifier = modifier
-            .verticalScroll(scrollState)
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .width(RailWidth)                 // fixed width: the rail can't move or resize anymore
+            .padding(vertical = 8.dp),        // outside the gesture, so touch area == letters area
     ) {
-        ARMENIAN_ALPHABET.forEach { letter ->
-            val hasData = letter in availableLetters
-            Text(
-                modifier = Modifier
-                    .padding(horizontal = 4.dp, vertical = 1.dp)
-                    .then(
-                        if (hasData) {
-                            Modifier
-                                .clickable { onLetterClick(letter) }
-                                .semantics { contentDescription = letter.toString() }
-                        } else Modifier
-                    ),
-                text = letter.toString(),
-                style = TextStyle(
-                    fontFamily = FontBold(),
-                    fontSize = 12.sp,
-                    color = if (hasData) appTheme.primaryColor else appTheme.unfocusedColor.copy(alpha = 0.4f),
-                    textAlign = TextAlign.Center,
+        val slotHeight = maxHeight / ARMENIAN_ALPHABET.size
+        val bubbleY by animateDpAsState(
+            targetValue = slotHeight * (ARMENIAN_ALPHABET.indexOf(shownLetter) + 0.5f) - RailBubbleSize / 2,
+            animationSpec = tween(80),
+            label = "bubbleY",
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .railScrub(
+                    itemCount = ARMENIAN_ALPHABET.size,
+                    onIndexChange = { i ->
+                        val letter = ARMENIAN_ALPHABET[i]
+                        if (letter in currentAvailable) {
+                            activeLetter = letter
+                            shownLetter = letter
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            currentOnSelected(letter)
+                        }
+                    },
+                    onScrubbingChange = {
+                        if (!it) activeLetter = null
+                        currentOnScrubbing(it)
+                    },
                 ),
-            )
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ARMENIAN_ALPHABET.forEach { letter ->
+                val hasData = letter in availableLetters
+                val isActive = letter == activeLetter                       // finger is on it
+                val isCurrent = !isActive && letter == currentLetter        // list is showing it
+
+                val bgColor by  animateColorAsState(
+                    targetValue = when {
+                        isActive -> appTheme.primaryColor
+                        isCurrent -> appTheme.primaryColor.copy(alpha = 0.22f)
+                        else -> Color.Transparent
+                    },
+                    animationSpec = tween(150),
+                    label = "letterBg",
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .semantics { contentDescription = letter.toString() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        modifier = Modifier
+                            .background(bgColor, CircleShape)
+                            .padding(horizontal = 3.dp),
+                        text = letter.toString(),
+                        style = TextStyle(
+                            fontFamily = FontBold(),
+                            fontSize = if (isCurrent) 13.sp else 12.sp,
+                            color = when {
+                                isActive -> Color.White
+                                hasData -> appTheme.primaryColor
+                                else -> appTheme.unfocusedColor.copy(alpha = 0.4f)
+                            },
+                            textAlign = TextAlign.Center,
+                        ),
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(
+            visible = activeLetter != null,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .offset(x = -(RailBubbleSize + RailBubbleGap), y = bubbleY)
+                .noLayoutSize(),              // the bubble no longer affects the rail's size
+            enter = fadeIn(tween(100)) + scaleIn(tween(100), initialScale = 0.7f),
+            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.7f),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(RailBubbleSize)
+                    .shadow(6.dp, CircleShape)
+                    .background(appTheme.primaryColor, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = shownLetter.toString(),
+                    style = TextStyle(
+                        fontFamily = FontBold(),
+                        fontSize = 26.sp,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    ),
+                )
+            }
         }
     }
 }
