@@ -6,6 +6,7 @@ import am.bethel.application.list.presentation.components.ByNumberTabContent
 import am.bethel.application.list.presentation.components.ListTabSelector
 import am.bethel.application.settings.domain.model.AppTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ fun ListScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = appTheme.backgroundColor,
+        contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
         Column(
             modifier = Modifier
