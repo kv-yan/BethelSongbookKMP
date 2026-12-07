@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -61,7 +60,8 @@ class ListViewModel(
                     tab == 0 -> songRepository.getAll().map { songs ->
                         songs.filter { it.songNumber.startsWith(query) }
                     }
-                    else -> if (query.all { it.isDigit() }) flowOf(emptyList())
+                    else -> if (query.all { it.isDigit() })
+                                songRepository.getAll().map { songs -> songs.filter { it.songNumber.startsWith(query) } }
                             else searchSongByTextUseCase(query)
                 }
             }
