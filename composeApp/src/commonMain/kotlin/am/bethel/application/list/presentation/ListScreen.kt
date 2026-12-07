@@ -25,8 +25,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import bethelsongbookkmp.composeapp.generated.resources.Res
-import bethelsongbookkmp.composeapp.generated.resources.enter_number_or_name
+import bethelsongbookkmp.composeapp.generated.resources.enter_number
 import bethelsongbookkmp.composeapp.generated.resources.search
+import bethelsongbookkmp.composeapp.generated.resources.search_by_words
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -43,6 +44,12 @@ fun ListScreen(
     val songsByNumber by viewModel.songsByNumber.collectAsState()
     val availableLetters by viewModel.availableLetters.collectAsState()
     val isSearchActive = searchQuery.isNotEmpty()
+    val isNumberTab = selectedTab == 0
+
+    val navigateToSong: (Int) -> Unit = { songNumber ->
+        viewModel.setSearchQuery("")
+        navigateToDetails(songNumber)
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -57,32 +64,34 @@ fun ListScreen(
         ) {
             AppInputField(
                 modifier = Modifier.fillMaxWidth(),
-                label = stringResource(Res.string.enter_number_or_name),
+                label = stringResource(if (isNumberTab) Res.string.enter_number else Res.string.search_by_words),
                 searchQuery = searchQuery,
                 appTheme = appTheme,
                 onValueChange = viewModel::setSearchQuery,
-                trailingIcon = {
-                    val validNumber = searchQuery.toIntOrNull()?.takeIf { it in 1..1000 }
-                    TextButton(
-                        enabled = validNumber != null,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = if (validNumber != null) appTheme.primaryColor else appTheme.unfocusedColor,
-                            disabledContentColor = appTheme.unfocusedColor,
-                        ),
-                        onClick = { validNumber?.let { navigateToDetails(it) } },
-                    ) {
-                        Text(stringResource(Res.string.search))
+                trailingIcon = if (isNumberTab) {
+                    {
+                        val validNumber = searchQuery.toIntOrNull()?.takeIf { it in 1..1000 }
+                        TextButton(
+                            enabled = validNumber != null,
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = if (validNumber != null) appTheme.primaryColor else appTheme.unfocusedColor,
+                                disabledContentColor = appTheme.unfocusedColor,
+                            ),
+                            onClick = { validNumber?.let { navigateToSong(it) } },
+                        ) {
+                            Text(stringResource(Res.string.search))
+                        }
                     }
-                },
+                } else null,
                 keyboardOptions = KeyboardOptions.Default.copy(
-                    imeAction = ImeAction.Search,
-                    keyboardType = KeyboardType.Text,
+                    imeAction = if (isNumberTab) ImeAction.Go else ImeAction.Done,
+                    keyboardType = if (isNumberTab) KeyboardType.Number else KeyboardType.Text,
                 ),
                 keyboardActions = KeyboardActions(
-                    onSearch = {
+                    onGo = {
                         searchQuery.toIntOrNull()
                             ?.takeIf { it in 1..1000 }
-                            ?.let { navigateToDetails(it) }
+                            ?.let { navigateToSong(it) }
                     },
                 ),
             )
@@ -98,14 +107,14 @@ fun ListScreen(
                     songs = songsByNumber,
                     isSearchActive = isSearchActive,
                     appTheme = appTheme,
-                    onSongClick = { song -> navigateToDetails(song.songNumber.toInt()) },
+                    onSongClick = { song -> navigateToSong(song.songNumber.toInt()) },
                 )
                 else -> AlphabeticalTabContent(
                     groups = alphabeticalGroups,
                     availableLetters = availableLetters,
                     isSearchActive = isSearchActive,
                     appTheme = appTheme,
-                    onSongClick = { song -> navigateToDetails(song.songNumber.toInt()) },
+                    onSongClick = { song -> navigateToSong(song.songNumber.toInt()) },
                 )
             }
         }
