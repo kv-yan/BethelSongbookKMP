@@ -14,6 +14,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
@@ -51,14 +52,15 @@ class ListViewModel(
             .onEach { _selectedTab.value = it }
             .launchIn(scope)
 
-        _searchQuery
-            .map { it.trim() }
+        combine(_searchQuery, _selectedTab) { query, tab -> query.trim() to tab }
             .distinctUntilChanged()
-            .flatMapLatest { query ->
-                if (query.isEmpty()) {
-                    songRepository.getAll()
-                } else {
-                    searchSongByTextUseCase(query)
+            .flatMapLatest { (query, tab) ->
+                when {
+                    query.isEmpty() -> songRepository.getAll()
+                    tab == 0 -> songRepository.getAll().map { songs ->
+                        songs.filter { it.songNumber.startsWith(query) }
+                    }
+                    else -> searchSongByTextUseCase(query)
                 }
             }
             .onEach { songs -> updateLists(songs) }
@@ -84,6 +86,7 @@ class ListViewModel(
     }
 
     fun selectTab(index: Int) {
+        _searchQuery.value = ""
         _selectedTab.value = index
         scope.launch { settingsRepository.setSelectedTabIndex(index) }
     }
