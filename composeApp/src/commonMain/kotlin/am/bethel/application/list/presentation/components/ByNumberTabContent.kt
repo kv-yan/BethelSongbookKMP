@@ -8,12 +8,8 @@ import am.bethel.application.common.presentation.components.ui.RailShape
 import am.bethel.application.common.presentation.components.ui.Shape16
 import am.bethel.application.settings.domain.model.AppTheme
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,7 +36,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,17 +66,6 @@ fun ByNumberTabContent(
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-
-    var isScrollingDown by remember { mutableStateOf(true) }
-    LaunchedEffect(listState) {
-        var prevIndex = listState.firstVisibleItemIndex
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
-            if (index != prevIndex) {
-                isScrollingDown = index > prevIndex
-                prevIndex = index
-            }
-        }
-    }
 
     var isJumping by remember { mutableStateOf(false) }
     var railVisible by remember { mutableStateOf(true) }
@@ -129,21 +113,11 @@ fun ByNumberTabContent(
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 items(songs, key = { it.id }) { song ->
-                    val enterFromBottom = remember { isScrollingDown }
-                    val visible = remember { MutableTransitionState(false).apply { targetState = true } }
-                    AnimatedVisibility(
-                        visibleState = visible,
-                        enter = fadeIn(tween(250)) + slideInVertically(tween(250)) {
-                            if (enterFromBottom) it / 3 else -it / 3
-                        },
-                        exit = ExitTransition.None,
-                    ) {
-                        NumberSongRow(
-                            song = song,
-                            appTheme = appTheme,
-                            onClick = onSongClick,
-                        )
-                    }
+                    NumberSongRow(
+                        song = song,
+                        appTheme = appTheme,
+                        onClick = onSongClick,
+                    )
                 }
             }
         }

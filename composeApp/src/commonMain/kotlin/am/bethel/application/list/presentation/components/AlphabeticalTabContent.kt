@@ -7,9 +7,7 @@ import am.bethel.application.common.presentation.components.ui.FontRegular
 import am.bethel.application.common.presentation.components.ui.Shape16
 import am.bethel.application.settings.domain.model.AppTheme
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -17,7 +15,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,7 +38,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,7 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,17 +83,6 @@ fun AlphabeticalTabContent(
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-
-    var isScrollingDown by remember { mutableStateOf(true) }
-    LaunchedEffect(listState) {
-        var prevIndex = listState.firstVisibleItemIndex
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
-            if (index != prevIndex) {
-                isScrollingDown = index > prevIndex
-                prevIndex = index
-            }
-        }
-    }
 
     val letterIndices = remember(groups) {
         var idx = 0
@@ -154,21 +138,11 @@ fun AlphabeticalTabContent(
                         )
                     }
                     items(songs, key = { it.id }) { song ->
-                        val enterFromBottom = remember { isScrollingDown }
-                        val visible = remember { MutableTransitionState(false).apply { targetState = true } }
-                        AnimatedVisibility(
-                            visibleState = visible,
-                            enter = fadeIn(tween(250)) + slideInVertically(tween(250)) {
-                                if (enterFromBottom) it / 3 else -it / 3
-                            },
-                            exit = ExitTransition.None,
-                        ) {
-                            AlphabeticalSongRow(
-                                song = song,
-                                appTheme = appTheme,
-                                onClick = onSongClick,
-                            )
-                        }
+                        AlphabeticalSongRow(
+                            song = song,
+                            appTheme = appTheme,
+                            onClick = onSongClick,
+                        )
                     }
                 }
             }
