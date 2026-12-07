@@ -104,8 +104,8 @@ android {
         applicationId = "am.bethel.songbook"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 14
-        versionName = "14.0"
+        versionCode = 15
+        versionName = "15.0"
     }
     packaging {
         resources {
